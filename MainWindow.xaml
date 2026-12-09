@@ -7,6 +7,30 @@
         mc:Ignorable="d"
         Title="MainWindow" Height="450" Width="800">
     <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+
+        </Grid.RowDefinitions>
+        <TextBlock Grid.Row="0"
+                   Text="Менеджер паролей"
+                   FontSize="18"
+                   HorizontalAlignment="Center"/>
+        <StackPanel Grid.Row="1"
+                    VerticalAlignment="Bottom"
+                    HorizontalAlignment="Right">
+            <Button x:Name="BtnHistory"
+                    Content="История паролей"
+                    Width="200"
+                    Height="35"
+                    Margin="1"
+                    FontSize="16"
+                    HorizontalAlignment="Left" 
+                    VerticalAlignment="Bottom"/>
+
+
+        </StackPanel>
 
     </Grid>
 </Window>
