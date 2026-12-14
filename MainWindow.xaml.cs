@@ -22,7 +22,14 @@ namespace passwords
         }
         private void BtnHistory_Click(object sender, RoutedEventArgs e)
         {
+            
             MessageBox.Show("222333444");
+            
+        }
+
+        private void BtnNoHistory_Click(object sender, RoutedEventArgs e)
+        {
+
         }
     }
 }

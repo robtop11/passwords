@@ -24,10 +24,16 @@
                     Content="История паролей"
                     Width="200"
                     Height="35"
-                    Margin="1"
                     FontSize="16"
-                    HorizontalAlignment="Left" 
-                    VerticalAlignment="Bottom"/>
+                    />
+            <Button x:Name="BtnNoHistory"
+                Content="привязка паролей"
+                Width="200"
+                Height="35"
+                Margin="1"
+                FontSize="16"
+                HorizontalAlignment="Right" 
+                VerticalAlignment="Top" Click="BtnNoHistory_Click"/>
 
 
         </StackPanel>
