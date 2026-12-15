@@ -30,15 +30,6 @@ src/PasswordManager/
 └── Themes/                      — палитра и стили оформления
 ```
 
-## Сборка и запуск
-
-```powershell
-dotnet build
-dotnet run --project src/PasswordManager
-```
-
-Либо открыть `PasswordManager.sln` в Visual Studio 2026 и нажать F5.
-
 ## План разработки
 
 Работа ведётся блоками: каждый блок — отдельный коммит с законченной функцией.
