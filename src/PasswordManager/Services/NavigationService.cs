@@ -25,6 +25,11 @@ public sealed class NavigationService : INavigationService
 
     public void NavigateTo<TViewModel>() where TViewModel : ViewModelBase
     {
+        if (CurrentViewModel?.GetType() == typeof(TViewModel))
+        {
+            return;
+        }
+
         if (!_factories.TryGetValue(typeof(TViewModel), out var factory))
         {
             throw new InvalidOperationException(

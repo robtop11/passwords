@@ -15,7 +15,11 @@ public sealed partial class MainViewModel : ViewModelBase
     public MainViewModel(INavigationService navigation)
     {
         _navigation = navigation ?? throw new ArgumentNullException(nameof(navigation));
-        _navigation.CurrentViewModelChanged += (_, _) => OnPropertyChanged(nameof(CurrentViewModel));
+        _navigation.CurrentViewModelChanged += (_, _) =>
+        {
+            OnPropertyChanged(nameof(CurrentViewModel));
+            GoBackCommand.NotifyCanExecuteChanged();
+        };
         _navigation.NavigateTo<LoginViewModel>();
     }
 
