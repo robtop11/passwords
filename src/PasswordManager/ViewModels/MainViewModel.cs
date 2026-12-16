@@ -32,8 +32,6 @@ public sealed partial class MainViewModel : ViewModelBase
     /// <summary>Подпись под названием программы.</summary>
     public string ApplicationSubtitle => "Локальное зашифрованное хранилище";
 
-    /// <summary>Версия сборки, отображаемая в подвале меню.</summary>
-    public string Version => "0.1.0";
 
     [RelayCommand]
     private void Navigate(string? destination)
