@@ -19,6 +19,9 @@ public interface INavigationService
     /// <summary>Открывает указанный экран.</summary>
     void NavigateTo<TViewModel>() where TViewModel : ViewModelBase;
 
+    /// <summary>Открывает подготовленный экран и при необходимости очищает историю.</summary>
+    void Show(ViewModelBase viewModel, bool resetHistory = false);
+
     /// <summary>Возвращает на предыдущий экран.</summary>
     void GoBack();
 }

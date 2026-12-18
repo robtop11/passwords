@@ -36,12 +36,25 @@ public sealed class NavigationService : INavigationService
                 $"Экран {typeof(TViewModel).Name} не зарегистрирован в навигации.");
         }
 
-        if (CurrentViewModel is not null)
+        Show(factory());
+    }
+
+    public void Show(ViewModelBase viewModel, bool resetHistory = false)
+    {
+        if (resetHistory)
+        {
+            _history.Clear();
+        }
+        else if (ReferenceEquals(CurrentViewModel, viewModel))
+        {
+            return;
+        }
+        else if (CurrentViewModel is not null)
         {
             _history.Push(CurrentViewModel);
         }
 
-        SetCurrentViewModel(factory());
+        SetCurrentViewModel(viewModel);
     }
 
     public void GoBack()

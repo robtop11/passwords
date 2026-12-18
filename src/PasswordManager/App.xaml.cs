@@ -1,36 +1,38 @@
-﻿using System.Windows;
+
+using System.IO;
+using System.Windows;
 using PasswordManager.Infrastructure;
 using PasswordManager.Services;
+using PasswordManager.Storage;
 using PasswordManager.ViewModels;
 using PasswordManager.Views;
 
 namespace PasswordManager;
 
-/// <summary>
-/// Точка входа приложения: собирает зависимости (навигация, экраны)
-/// и открывает главное окно.
-/// </summary>
 public partial class App : Application
 {
+    private VaultSession? _session;
+
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
 
+        var profile = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        var repository = new VaultRepository(Path.Combine(profile, "PasswordManager", "vault.db"));
+        _session = new VaultSession(repository);
         var navigation = new NavigationService(new Dictionary<Type, Func<ViewModelBase>>
         {
-            [typeof(LoginViewModel)] = () => new LoginViewModel(),
-            [typeof(VaultViewModel)] = () => new VaultViewModel(),
-            [typeof(EntryEditorViewModel)] = () => new EntryEditorViewModel(),
             [typeof(PasswordGeneratorViewModel)] = () => new PasswordGeneratorViewModel(),
             [typeof(SettingsViewModel)] = () => new SettingsViewModel()
         });
 
-        var mainWindow = new MainWindow
-        {
-            DataContext = new MainViewModel(navigation)
-        };
+        MainWindow = new MainWindow { DataContext = new MainViewModel(navigation, _session) };
+        MainWindow.Show();
+    }
 
-        MainWindow = mainWindow;
-        mainWindow.Show();
+    protected override void OnExit(ExitEventArgs e)
+    {
+        _session?.Dispose();
+        base.OnExit(e);
     }
 }

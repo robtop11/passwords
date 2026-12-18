@@ -9,18 +9,27 @@ internal sealed class VaultRepository(string databasePath)
 {
     private readonly string _databasePath = Path.GetFullPath(databasePath);
 
-    /// <summary>Возвращает null при отсутствии файла. Ошибки доступа и формата передаются вызывающему коду.</summary>
-    public VaultSnapshot? Read()
+    public bool Exists()
     {
         try
         {
             File.GetAttributes(_databasePath);
+            return true;
         }
         catch (FileNotFoundException)
         {
-            return null;
+            return false;
         }
         catch (DirectoryNotFoundException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>Возвращает null при отсутствии файла. Ошибки доступа и формата передаются вызывающему коду.</summary>
+    public VaultSnapshot? Read()
+    {
+        if (!Exists())
         {
             return null;
         }

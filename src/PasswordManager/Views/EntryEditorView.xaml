@@ -1,25 +1,37 @@
+
 <UserControl x:Class="PasswordManager.Views.EntryEditorView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel MaxWidth="760" HorizontalAlignment="Left">
-
+        <StackPanel Width="560" HorizontalAlignment="Left">
             <TextBlock Text="{Binding Title}" Style="{StaticResource PageTitle}" />
-            <TextBlock Text="{Binding Description}"
-                       Style="{StaticResource BodyText}"
-                       Margin="0,8,0,0" />
-
-            <Border Style="{StaticResource Card}" Margin="0,20,0,0">
+            <Border Style="{StaticResource Card}" Margin="0,16,0,0">
                 <StackPanel>
-                    <TextBlock Text="СОСТАВ ЭКРАНА" Style="{StaticResource SectionCaption}" />
-                    <TextBlock Style="{StaticResource BodyText}" Margin="0,10,0,0"
-                               Text="1) поля «Название сервиса», «Логин», «Пароль», «URL», «Заметки»; 2) проверка обязательных полей; 3) кнопка генерации пароля для записи; 4) кнопки «Сохранить» и «Отмена»." />
-                    <Border Style="{StaticResource Badge}" Margin="0,16,0,0">
-                        <TextBlock Text="Раздел в разработке — блок 6" Style="{StaticResource BadgeText}" />
-                    </Border>
+                    <Label Content="_Название сервиса" Target="{Binding ElementName=Service}" />
+                    <TextBox x:Name="Service" Style="{StaticResource InputTextBox}"
+                             Text="{Binding Service, UpdateSourceTrigger=PropertyChanged}" />
+                    <Label Content="_Логин" Target="{Binding ElementName=Login}" />
+                    <TextBox x:Name="Login" Style="{StaticResource InputTextBox}"
+                             Text="{Binding Login, UpdateSourceTrigger=PropertyChanged}" />
+                    <Label Content="_Пароль" Target="{Binding ElementName=EntryPassword}" />
+                    <PasswordBox x:Name="EntryPassword" MinHeight="34" Padding="8,6" />
+                    <Label Content="_URL" Target="{Binding ElementName=Url}" />
+                    <TextBox x:Name="Url" Style="{StaticResource InputTextBox}"
+                             Text="{Binding Url, UpdateSourceTrigger=PropertyChanged}" />
+                    <Label Content="_Заметки" Target="{Binding ElementName=Notes}" />
+                    <TextBox x:Name="Notes" Height="70" Padding="8,5" TextWrapping="Wrap" AcceptsReturn="True"
+                             VerticalScrollBarVisibility="Auto"
+                             Text="{Binding Notes, UpdateSourceTrigger=PropertyChanged}" />
+                    <WrapPanel Margin="0,16,0,0">
+                        <Button Content="Сохранить" Style="{StaticResource PrimaryButton}"
+                                IsDefault="True" Click="Save_Click" Margin="0,0,8,0" />
+                        <Button Content="Отмена" Style="{StaticResource SecondaryButton}"
+                                Command="{Binding CancelCommand}" />
+                    </WrapPanel>
+                    <TextBlock Text="{Binding ErrorMessage}" Style="{StaticResource FormError}"
+                               AutomationProperties.LiveSetting="Polite" />
                 </StackPanel>
             </Border>
-
         </StackPanel>
     </ScrollViewer>
 </UserControl>

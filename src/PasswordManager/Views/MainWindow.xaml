@@ -2,13 +2,17 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="{Binding ApplicationName}"
-        Height="720"
+        Height="650"
         Width="1120"
         MinHeight="600"
         MinWidth="940"
         WindowStartupLocation="CenterScreen"
         Foreground="{StaticResource TextPrimaryBrush}"
         Background="{StaticResource SurfaceBrush}">
+
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="VisibleWhenTrue" />
+    </Window.Resources>
 
     <Grid>
         <Grid.ColumnDefinitions>
@@ -38,24 +42,11 @@
                                Margin="0,4,0,0" />
                 </StackPanel>
 
-                <StackPanel Grid.Row="1">
-                    <TextBlock Text="ЭКРАНЫ"
-                               Style="{StaticResource SectionCaption}"
-                               Foreground="{StaticResource TextOnDarkMutedBrush}"
-                               Margin="14,0,0,8" />
-
-                    <Button Content="Вход по мастер-паролю"
-                            Style="{StaticResource NavButton}"
-                            Command="{Binding NavigateCommand}"
-                            CommandParameter="LoginViewModel" />
+                <StackPanel Grid.Row="1" Visibility="{Binding ShowMenu, Converter={StaticResource VisibleWhenTrue}}">
                     <Button Content="Список записей"
                             Style="{StaticResource NavButton}"
                             Command="{Binding NavigateCommand}"
                             CommandParameter="VaultViewModel" />
-                    <Button Content="Карточка записи"
-                            Style="{StaticResource NavButton}"
-                            Command="{Binding NavigateCommand}"
-                            CommandParameter="EntryEditorViewModel" />
                     <Button Content="Генератор паролей"
                             Style="{StaticResource NavButton}"
                             Command="{Binding NavigateCommand}"
@@ -66,16 +57,15 @@
                             CommandParameter="SettingsViewModel" />
                 </StackPanel>
 
-                <StackPanel Grid.Row="2">
+                <StackPanel Grid.Row="2" Visibility="{Binding ShowMenu, Converter={StaticResource VisibleWhenTrue}}">
                     <Button Content="← Назад"
                             Style="{StaticResource NavButton}"
                             Foreground="{StaticResource TextOnDarkMutedBrush}"
-                            Command="{Binding GoBackCommand}"
-                            Margin="0,0,0,12" />
-                    <TextBlock Text="{Binding Version, StringFormat=Версия {0}}"
-                               FontSize="11"
-                               Foreground="{StaticResource TextOnDarkMutedBrush}"
-                               Margin="14,0,0,0" />
+                            Command="{Binding GoBackCommand}" />
+                    <Button Content="Заблокировать"
+                            Style="{StaticResource NavButton}"
+                            Foreground="{StaticResource TextOnDarkMutedBrush}"
+                            Command="{Binding LockCommand}" />
                 </StackPanel>
             </Grid>
         </Border>
