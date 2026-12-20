@@ -13,8 +13,23 @@
                     <Label Content="_Логин" Target="{Binding ElementName=Login}" />
                     <TextBox x:Name="Login" Style="{StaticResource InputTextBox}"
                              Text="{Binding Login, UpdateSourceTrigger=PropertyChanged}" />
-                    <Label Content="_Пароль" Target="{Binding ElementName=EntryPassword}" />
-                    <PasswordBox x:Name="EntryPassword" MinHeight="34" Padding="8,6" />
+                    <Label x:Name="PasswordLabel" Content="_Пароль" Target="{Binding ElementName=EntryPassword}" />
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="Сгенерировать" Margin="8,0,0,0"
+                                Style="{StaticResource SecondaryButton}" Click="Generate_Click" />
+                        <Grid>
+                            <PasswordBox x:Name="EntryPassword" MinHeight="34" Padding="8,6" />
+                            <TextBox x:Name="VisiblePassword" Visibility="Collapsed"
+                                     Style="{StaticResource InputTextBox}" IsUndoEnabled="False">
+                                <TextBox.CommandBindings>
+                                    <CommandBinding Command="ApplicationCommands.Copy" CanExecute="BlockPlaintextCopy" />
+                                    <CommandBinding Command="ApplicationCommands.Cut" CanExecute="BlockPlaintextCopy" />
+                                </TextBox.CommandBindings>
+                            </TextBox>
+                        </Grid>
+                    </DockPanel>
+                    <CheckBox x:Name="RevealPassword" Content="Показать пароль" Margin="0,8,0,4"
+                              Checked="TogglePassword" Unchecked="TogglePassword" />
                     <Label Content="_URL" Target="{Binding ElementName=Url}" />
                     <TextBox x:Name="Url" Style="{StaticResource InputTextBox}"
                              Text="{Binding Url, UpdateSourceTrigger=PropertyChanged}" />

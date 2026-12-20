@@ -10,12 +10,14 @@ public sealed partial class MainViewModel : ViewModelBase
 {
     private readonly INavigationService _navigation;
     private readonly VaultSession _session;
+    private readonly ClipboardService _clipboard;
     private VaultViewModel? _vault;
 
-    internal MainViewModel(INavigationService navigation, VaultSession session)
+    internal MainViewModel(INavigationService navigation, VaultSession session, ClipboardService clipboard)
     {
         _navigation = navigation;
         _session = session;
+        _clipboard = clipboard;
         _navigation.CurrentViewModelChanged += (_, _) =>
         {
             OnPropertyChanged(nameof(CurrentViewModel));
@@ -36,7 +38,7 @@ public sealed partial class MainViewModel : ViewModelBase
 
     private void OnUnlocked()
     {
-        _vault = new VaultViewModel(_session, EditEntry);
+        _vault = new VaultViewModel(_session, _clipboard, EditEntry);
         _navigation.Show(_vault, resetHistory: true);
     }
 
@@ -99,6 +101,7 @@ public sealed partial class MainViewModel : ViewModelBase
     {
         if (_session.IsOpen)
         {
+            _clipboard.Clear();
             _session.Lock();
             _vault = null;
             ShowLogin();

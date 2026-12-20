@@ -10,11 +10,12 @@ namespace PasswordManager.Services;
 internal sealed class VaultSession(VaultRepository repository) : IDisposable
 {
     private VaultCipher? _cipher;
-    private VaultEntry[] _entries = [];
+    private VaultContent _content = VaultContent.Empty;
     private long _revision;
 
     public bool IsOpen => _cipher is not null;
-    public IReadOnlyList<VaultEntry> Entries => _entries;
+    public IReadOnlyList<VaultEntry> Entries => _content.Entries;
+    public VaultPreferences Preferences => _content.Preferences;
 
     public bool Exists() => repository.Exists();
 
@@ -24,7 +25,7 @@ internal sealed class VaultSession(VaultRepository repository) : IDisposable
         var cipher = VaultCipher.Create(password);
         try
         {
-            var snapshot = repository.Create(EncryptEntries(cipher, []));
+            var snapshot = repository.Create(EncryptContent(cipher, VaultContent.Empty));
             _revision = snapshot.Revision;
             _cipher = cipher;
         }
@@ -42,14 +43,16 @@ internal sealed class VaultSession(VaultRepository repository) : IDisposable
         var (cipher, plaintext) = VaultCipher.Unlock(password, snapshot.Content);
         try
         {
-            var entries = JsonSerializer.Deserialize<VaultEntry[]>(plaintext);
-            if (entries is null || entries.Any(entry => !IsValid(entry)) ||
-                entries.Select(entry => entry.Id).Distinct().Count() != entries.Length)
+            var content = DeserializeContent(plaintext);
+            if (content?.Entries is not { } entries ||
+                entries.Any(entry => !IsValid(entry)) ||
+                entries.Select(entry => entry.Id).Distinct().Count() != entries.Length ||
+                content.Preferences?.IsValid() != true)
             {
                 throw new InvalidDataException("Содержимое хранилища повреждено.");
             }
 
-            _entries = entries;
+            _content = content;
             _revision = snapshot.Revision;
             _cipher = cipher;
         }
@@ -67,45 +70,54 @@ internal sealed class VaultSession(VaultRepository repository) : IDisposable
     public void Add(VaultEntry entry)
     {
         ValidateEntry(entry);
-        if (_entries.Any(existing => existing.Id == entry.Id))
+        if (Entries.Any(existing => existing.Id == entry.Id))
         {
             throw new ArgumentException("Запись с таким идентификатором уже существует.");
         }
 
-        Save([.. _entries, entry]);
+        Save(_content with { Entries = [.. Entries, entry] });
     }
 
     public void Update(VaultEntry entry)
     {
         ValidateEntry(entry);
         var index = FindEntryIndex(entry.Id);
-        var updated = (VaultEntry[])_entries.Clone();
+        var updated = (VaultEntry[])_content.Entries.Clone();
         updated[index] = entry;
-        Save(updated);
+        Save(_content with { Entries = updated });
     }
 
     public void Delete(Guid id)
     {
         FindEntryIndex(id);
-        Save(_entries.Where(entry => entry.Id != id).ToArray());
+        Save(_content with { Entries = Entries.Where(entry => entry.Id != id).ToArray() });
+    }
+
+    public void SavePreferences(VaultPreferences preferences)
+    {
+        if (!preferences.IsValid())
+        {
+            throw new ArgumentException("Проверьте параметры генерации и интервал очистки буфера.");
+        }
+        Save(_content with { Preferences = preferences });
     }
 
     public void Lock()
     {
         _cipher?.Dispose();
         _cipher = null;
-        _entries = [];
+        _content = VaultContent.Empty;
         _revision = 0;
     }
 
     public void Dispose() => Lock();
 
-    private void Save(VaultEntry[] entries)
+    private void Save(VaultContent content)
     {
         var cipher = _cipher ?? throw new InvalidOperationException("Сначала откройте хранилище.");
-        var snapshot = repository.Update(_revision, EncryptEntries(cipher, entries));
+        var snapshot = repository.Update(_revision, EncryptContent(cipher, content));
         _revision = snapshot.Revision;
-        _entries = entries;
+        _content = content;
     }
 
     private void EnsureClosed()
@@ -118,7 +130,7 @@ internal sealed class VaultSession(VaultRepository repository) : IDisposable
 
     private int FindEntryIndex(Guid id)
     {
-        var index = Array.FindIndex(_entries, entry => entry.Id == id);
+        var index = Array.FindIndex(_content.Entries, entry => entry.Id == id);
         return index >= 0 ? index : throw new ArgumentException("Запись не найдена.");
     }
 
@@ -135,9 +147,21 @@ internal sealed class VaultSession(VaultRepository repository) : IDisposable
         !string.IsNullOrWhiteSpace(entry.Login) && !string.IsNullOrEmpty(entry.Password) &&
         entry.Url is not null && entry.Notes is not null;
 
-    private static EncryptedVault EncryptEntries(VaultCipher cipher, VaultEntry[] entries)
+    private static VaultContent? DeserializeContent(ReadOnlySpan<byte> plaintext)
     {
-        var plaintext = JsonSerializer.SerializeToUtf8Bytes(entries);
+        var reader = new Utf8JsonReader(plaintext);
+        // В блоках 4 и 5 хранилище содержало только JSON-массив записей.
+        if (reader.Read() && reader.TokenType == JsonTokenType.StartArray)
+        {
+            var entries = JsonSerializer.Deserialize<VaultEntry[]>(plaintext);
+            return entries is null ? null : new VaultContent(entries, VaultPreferences.Default);
+        }
+        return JsonSerializer.Deserialize<VaultContent>(plaintext);
+    }
+
+    private static EncryptedVault EncryptContent(VaultCipher cipher, VaultContent content)
+    {
+        var plaintext = JsonSerializer.SerializeToUtf8Bytes(content);
         try
         {
             return cipher.Encrypt(plaintext);

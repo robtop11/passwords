@@ -24,11 +24,19 @@
         </StackPanel>
         <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
             <TextBlock Text="{Binding Summary}" Style="{StaticResource BodyText}" />
+            <WrapPanel Margin="0,8,0,0">
+                <Button Content="Копировать логин" Style="{StaticResource SecondaryButton}"
+                        Command="{Binding CopyLoginCommand}" Margin="0,0,8,0" />
+                <Button Content="Копировать пароль" Style="{StaticResource SecondaryButton}"
+                        Command="{Binding CopyPasswordCommand}" />
+            </WrapPanel>
+            <TextBlock Text="{Binding ClipboardStatus}" Style="{StaticResource BodyText}"
+                       AutomationProperties.LiveSetting="Polite" />
             <TextBlock Text="{Binding ErrorMessage}" Style="{StaticResource FormError}"
                        AutomationProperties.LiveSetting="Polite" />
         </StackPanel>
         <DataGrid ItemsSource="{Binding Entries}" SelectedItem="{Binding SelectedEntry}"
-                  AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False"
+                  AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" ClipboardCopyMode="None"
                   SelectionMode="Single" SelectionUnit="FullRow" HeadersVisibility="Column"
                   AutomationProperties.Name="Сохранённые записи">
             <DataGrid.Columns>

@@ -33,6 +33,8 @@ public sealed partial class EntryEditorViewModel : ViewModelBase
 
     internal string InitialPassword => _original?.Password ?? string.Empty;
 
+    internal string GeneratePassword() => PasswordGenerator.Generate(_session.Preferences.Generator).Password;
+
     internal bool Save(string password)
     {
         var entry = new VaultEntry(_original?.Id ?? Guid.NewGuid(), Service.Trim(), Login.Trim(), password,

@@ -1,4 +1,5 @@
 
+using System.Runtime.InteropServices;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using PasswordManager.Infrastructure;
@@ -13,6 +14,7 @@ public sealed partial class VaultViewModel : ViewModelBase
     private const string ServiceField = "Название";
     private const string LoginField = "Логин";
     private readonly VaultSession _session;
+    private readonly ClipboardService _clipboard;
     private readonly Action<VaultEntry?> _editEntry;
 
     [ObservableProperty] private string _searchText = string.Empty;
@@ -20,15 +22,19 @@ public sealed partial class VaultViewModel : ViewModelBase
     [ObservableProperty] private IReadOnlyList<VaultEntry> _entries = [];
     [ObservableProperty] private string _summary = string.Empty;
     [ObservableProperty] private string _errorMessage = string.Empty;
+    [ObservableProperty] private string _clipboardStatus = string.Empty;
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(EditCommand))]
+    [NotifyCanExecuteChangedFor(nameof(CopyLoginCommand))]
+    [NotifyCanExecuteChangedFor(nameof(CopyPasswordCommand))]
     [NotifyPropertyChangedFor(nameof(HasSelection))]
     private VaultEntry? _selectedEntry;
 
-    internal VaultViewModel(VaultSession session, Action<VaultEntry?> editEntry)
+    internal VaultViewModel(VaultSession session, ClipboardService clipboard, Action<VaultEntry?> editEntry)
     {
         _session = session;
+        _clipboard = clipboard;
         _editEntry = editEntry;
         Title = "Список записей";
         Reload();
@@ -56,6 +62,7 @@ public sealed partial class VaultViewModel : ViewModelBase
 
     partial void OnSearchTextChanged(string value) => Reload();
     partial void OnSearchFieldChanged(string value) => Reload();
+    partial void OnSelectedEntryChanged(VaultEntry? value) => ClipboardStatus = string.Empty;
 
     [RelayCommand]
     private void Add()
@@ -85,6 +92,39 @@ public sealed partial class VaultViewModel : ViewModelBase
         catch (Exception error) when (VaultErrors.Message(error) is { } message)
         {
             ErrorMessage = message;
+        }
+    }
+
+    [RelayCommand(CanExecute = nameof(HasSelection))]
+    private void CopyLogin()
+    {
+        if (SelectedEntry is { } entry)
+        {
+            Copy(entry.Login, "Логин скопирован.");
+        }
+    }
+
+    [RelayCommand(CanExecute = nameof(HasSelection))]
+    private void CopyPassword()
+    {
+        if (SelectedEntry is { } entry)
+        {
+            Copy(entry.Password, "Пароль скопирован.");
+        }
+    }
+
+    private void Copy(string text, string confirmation)
+    {
+        ClipboardStatus = string.Empty;
+        try
+        {
+            _clipboard.Copy(text, _session.Preferences.ClipboardSeconds);
+            ErrorMessage = string.Empty;
+            ClipboardStatus = confirmation;
+        }
+        catch (ExternalException)
+        {
+            ErrorMessage = "Буфер обмена занят. Повторите копирование.";
         }
     }
 
