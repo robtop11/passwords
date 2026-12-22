@@ -2,13 +2,13 @@ using System.Windows;
 
 namespace PasswordManager.Views;
 
-/// <summary>
 /// Главное окно приложения: боковое меню и область текущего экрана.
-/// </summary>
 public partial class MainWindow : Window
 {
     public MainWindow()
     {
         InitializeComponent();
+        Width = Math.Min(Width, SystemParameters.WorkArea.Width);
+        Height = Math.Min(Height, SystemParameters.WorkArea.Height);
     }
 }

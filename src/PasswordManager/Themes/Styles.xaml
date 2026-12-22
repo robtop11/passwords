@@ -26,11 +26,10 @@
         <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
 
-    <Style x:Key="SectionCaption" TargetType="TextBlock">
-        <Setter Property="FontFamily" Value="Segoe UI" />
-        <Setter Property="FontSize" Value="11" />
+    <Style TargetType="Label">
+        <Setter Property="Padding" Value="0,6,0,5" />
         <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}" />
+        <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
     </Style>
 
     <Style x:Key="FormError" TargetType="TextBlock" BasedOn="{StaticResource BodyText}">
@@ -50,21 +49,6 @@
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="10" />
         <Setter Property="Padding" Value="20" />
-    </Style>
-
-    <!-- Плашка «раздел в разработке» -->
-    <Style x:Key="Badge" TargetType="Border">
-        <Setter Property="Background" Value="{StaticResource WarningBackgroundBrush}" />
-        <Setter Property="CornerRadius" Value="4" />
-        <Setter Property="Padding" Value="8,4" />
-        <Setter Property="HorizontalAlignment" Value="Left" />
-    </Style>
-
-    <Style x:Key="BadgeText" TargetType="TextBlock">
-        <Setter Property="FontFamily" Value="Segoe UI" />
-        <Setter Property="FontSize" Value="11" />
-        <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="Foreground" Value="{StaticResource WarningBrush}" />
     </Style>
 
     <!-- Кнопки -->
@@ -99,7 +83,7 @@
     </Style>
 
     <Style x:Key="SecondaryButton" TargetType="Button">
-        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Background" Value="{StaticResource CardBrush}" />
         <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
         <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
         <Setter Property="FontFamily" Value="Segoe UI" />
@@ -132,6 +116,7 @@
 
     <!-- Кнопка бокового меню -->
     <Style x:Key="NavButton" TargetType="Button">
+        <Setter Property="Margin" Value="0,2" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="Foreground" Value="{StaticResource TextOnDarkBrush}" />
         <Setter Property="FontFamily" Value="Segoe UI" />
@@ -146,11 +131,19 @@
                             Background="{TemplateBinding Background}"
                             CornerRadius="6"
                             Padding="{TemplateBinding Padding}">
-                        <ContentPresenter HorizontalAlignment="Left" VerticalAlignment="Center" />
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" FontFamily="Segoe MDL2 Assets"
+                                       FontSize="16" VerticalAlignment="Center" Margin="0,0,12,0" />
+                            <ContentPresenter VerticalAlignment="Center" />
+                        </StackPanel>
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="Root" Property="Background" Value="{StaticResource SidebarHoverBrush}" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="Root" Property="Background" Value="{StaticResource AccentBrush}" />
+                            <Setter Property="Foreground" Value="White" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -158,8 +151,8 @@
         </Setter>
     </Style>
 
-    <!-- Поле ввода -->
-    <Style x:Key="InputTextBox" TargetType="TextBox">
+    <!-- Одинаковая геометрия открытого и скрытого пароля -->
+    <Style x:Key="Input" TargetType="Control">
         <Setter Property="FontFamily" Value="Segoe UI" />
         <Setter Property="FontSize" Value="13" />
         <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
@@ -167,15 +160,14 @@
         <Setter Property="MinHeight" Value="34" />
         <Setter Property="Template">
             <Setter.Value>
-                <ControlTemplate TargetType="TextBox">
+                <ControlTemplate TargetType="Control">
                     <Border x:Name="Root"
                             Background="White"
                             BorderBrush="{StaticResource BorderBrush}"
                             BorderThickness="1"
                             CornerRadius="6">
                         <ScrollViewer x:Name="PART_ContentHost"
-                                      Margin="{TemplateBinding Padding}"
-                                      VerticalAlignment="Center" />
+                                      VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsKeyboardFocused" Value="True">
@@ -187,4 +179,10 @@
         </Setter>
     </Style>
 
+    <Style x:Key="InputTextBox" TargetType="TextBox" BasedOn="{StaticResource Input}">
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style TargetType="PasswordBox" BasedOn="{StaticResource Input}">
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
 </ResourceDictionary>

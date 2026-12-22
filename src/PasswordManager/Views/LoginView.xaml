@@ -5,21 +5,24 @@
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="VisibleWhenTrue" />
     </UserControl.Resources>
-    <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel Width="460" HorizontalAlignment="Left">
-            <TextBlock Text="{Binding Heading}" Style="{StaticResource PageTitle}" />
-            <Border Style="{StaticResource Card}" Margin="0,20,0,0">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Center">
+        <StackPanel Width="438" VerticalAlignment="Center">
+            <Image Source="{StaticResource VaultIcon}" Width="54" Height="54" Margin="0,0,0,12" />
+            <TextBlock Text="{Binding Heading}" Style="{StaticResource PageTitle}" HorizontalAlignment="Center" />
+            <TextBlock Text="Записи хранятся на этом компьютере в зашифрованном виде."
+                       Style="{StaticResource BodyText}" HorizontalAlignment="Center" Margin="0,6,0,0" />
+            <Border Style="{StaticResource Card}" Margin="0,18,0,0" Padding="26,18,26,24">
                 <StackPanel>
                     <Label Content="_Мастер-пароль" Target="{Binding ElementName=MasterPassword}" />
-                    <PasswordBox x:Name="MasterPassword" MinHeight="34" Padding="8,6" />
+                    <PasswordBox x:Name="MasterPassword" />
                     <StackPanel Visibility="{Binding IsFirstRun, Converter={StaticResource VisibleWhenTrue}}">
                         <Label Content="_Подтверждение мастер-пароля"
                                Target="{Binding ElementName=Confirmation}" Margin="0,8,0,0" />
-                        <PasswordBox x:Name="Confirmation" MinHeight="34" Padding="8,6" />
+                        <PasswordBox x:Name="Confirmation" />
                         <TextBlock Text="{Binding PasswordHint}" Style="{StaticResource BodyText}" Margin="0,8,0,0" />
                     </StackPanel>
                     <Button Content="{Binding SubmitLabel}" Style="{StaticResource PrimaryButton}"
-                            HorizontalAlignment="Left" Margin="0,16,0,0" IsDefault="True" Click="Submit_Click" />
+                            Margin="0,16,0,0" IsDefault="True" Click="Submit_Click" />
                     <TextBlock Text="{Binding ErrorMessage}" Style="{StaticResource FormError}"
                                AutomationProperties.LiveSetting="Polite" />
                 </StackPanel>

@@ -1,6 +1,4 @@
 
-using System.Runtime.InteropServices;
-using System.Security.Cryptography;
 using System.Windows;
 using System.Windows.Controls;
 using PasswordManager.ViewModels;
@@ -22,39 +20,12 @@ public partial class LoginView : UserControl
             return;
         }
 
-        var password = ReadPassword(MasterPassword);
-        char[] confirmation = [];
-        try
+        using var password = new PasswordInput(MasterPassword);
+        using var confirmation = new PasswordInput(Confirmation);
+        viewModel.Submit(password.Value, confirmation.Value);
+        if (IsLoaded)
         {
-            confirmation = ReadPassword(Confirmation);
-            viewModel.Submit(password, confirmation);
-        }
-        finally
-        {
-            CryptographicOperations.ZeroMemory(MemoryMarshal.AsBytes(password.AsSpan()));
-            CryptographicOperations.ZeroMemory(MemoryMarshal.AsBytes(confirmation.AsSpan()));
-            MasterPassword.Clear();
-            Confirmation.Clear();
-            if (IsLoaded)
-            {
-                MasterPassword.Focus();
-            }
-        }
-    }
-
-    private static char[] ReadPassword(PasswordBox box)
-    {
-        using var password = box.SecurePassword;
-        var characters = new char[password.Length];
-        var pointer = Marshal.SecureStringToGlobalAllocUnicode(password);
-        try
-        {
-            Marshal.Copy(pointer, characters, 0, characters.Length);
-            return characters;
-        }
-        finally
-        {
-            Marshal.ZeroFreeGlobalAllocUnicode(pointer);
+            MasterPassword.Focus();
         }
     }
 }

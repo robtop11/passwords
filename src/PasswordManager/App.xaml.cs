@@ -1,7 +1,6 @@
 
 using System.IO;
 using System.Windows;
-using PasswordManager.Infrastructure;
 using PasswordManager.Services;
 using PasswordManager.Storage;
 using PasswordManager.ViewModels;
@@ -22,11 +21,7 @@ public partial class App : Application
         var repository = new VaultRepository(Path.Combine(profile, "PasswordManager", "vault.db"));
         var session = _session = new VaultSession(repository);
         var clipboard = _clipboard = new ClipboardService();
-        var navigation = new NavigationService(new Dictionary<Type, Func<ViewModelBase>>
-        {
-            [typeof(PasswordGeneratorViewModel)] = () => new PasswordGeneratorViewModel(session, clipboard),
-            [typeof(SettingsViewModel)] = () => new SettingsViewModel(session)
-        });
+        var navigation = new NavigationService();
 
         MainWindow = new MainWindow { DataContext = new MainViewModel(navigation, session, clipboard) };
         MainWindow.Show();

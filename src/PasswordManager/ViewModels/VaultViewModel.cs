@@ -19,10 +19,12 @@ public sealed partial class VaultViewModel : ViewModelBase
 
     [ObservableProperty] private string _searchText = string.Empty;
     [ObservableProperty] private string _searchField = AllFields;
-    [ObservableProperty] private IReadOnlyList<VaultEntry> _entries = [];
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsEmpty))]
+    private IReadOnlyList<VaultEntry> _entries = [];
     [ObservableProperty] private string _summary = string.Empty;
     [ObservableProperty] private string _errorMessage = string.Empty;
-    [ObservableProperty] private string _clipboardStatus = string.Empty;
+    [ObservableProperty] private string _status = string.Empty;
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(EditCommand))]
@@ -42,6 +44,10 @@ public sealed partial class VaultViewModel : ViewModelBase
 
     public IReadOnlyList<string> SearchFields { get; } = [AllFields, ServiceField, LoginField];
     public bool HasSelection => SelectedEntry is not null;
+    public bool IsEmpty => Entries.Count == 0;
+    public string EmptyHint => _session.Entries.Count == 0
+        ? "Нажмите «Добавить», чтобы сохранить первый логин и пароль."
+        : "Измените запрос или выберите другое поле поиска.";
 
     internal void Reload()
     {
@@ -54,6 +60,7 @@ public sealed partial class VaultViewModel : ViewModelBase
             _ => Matches(entry.Service, query) || Matches(entry.Login, query)
         }).OrderBy(entry => entry.Service, StringComparer.CurrentCultureIgnoreCase).ToArray();
         SelectedEntry = Entries.FirstOrDefault(entry => entry.Id == currentId);
+        OnPropertyChanged(nameof(EmptyHint));
 
         Summary = _session.Entries.Count == 0 ? "Хранилище пока пустое." :
             Entries.Count == 0 ? "Записи по этому запросу не найдены." :
@@ -62,7 +69,10 @@ public sealed partial class VaultViewModel : ViewModelBase
 
     partial void OnSearchTextChanged(string value) => Reload();
     partial void OnSearchFieldChanged(string value) => Reload();
-    partial void OnSelectedEntryChanged(VaultEntry? value) => ClipboardStatus = string.Empty;
+    partial void OnSelectedEntryChanged(VaultEntry? value) => Status = string.Empty;
+
+    [RelayCommand]
+    private void ClearSearch() => SearchText = string.Empty;
 
     [RelayCommand]
     private void Add()
@@ -115,12 +125,12 @@ public sealed partial class VaultViewModel : ViewModelBase
 
     private void Copy(string text, string confirmation)
     {
-        ClipboardStatus = string.Empty;
+        Status = string.Empty;
         try
         {
             _clipboard.Copy(text, _session.Preferences.ClipboardSeconds);
             ErrorMessage = string.Empty;
-            ClipboardStatus = confirmation;
+            Status = confirmation;
         }
         catch (ExternalException)
         {

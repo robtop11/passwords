@@ -26,6 +26,11 @@ internal sealed class VaultDbContext(string databasePath, SqliteOpenMode mode) :
         vault.ToTable("Vault", table => table.HasCheckConstraint("CK_Vault_Singleton", "Id = 1"));
         vault.Property(row => row.Id).ValueGeneratedNever();
         vault.Property(row => row.Revision).IsConcurrencyToken();
+        vault.Property(row => row.FormatVersion).IsConcurrencyToken();
+        vault.Property(row => row.Salt).IsConcurrencyToken();
+        vault.Property(row => row.Nonce).IsConcurrencyToken();
+        vault.Property(row => row.Tag).IsConcurrencyToken();
+        vault.Property(row => row.Ciphertext).IsConcurrencyToken();
     }
 }
 

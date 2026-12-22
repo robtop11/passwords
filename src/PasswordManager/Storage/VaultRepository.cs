@@ -26,7 +26,6 @@ internal sealed class VaultRepository(string databasePath)
         }
     }
 
-    /// <summary>Возвращает null при отсутствии файла. Ошибки доступа и формата передаются вызывающему коду.</summary>
     public VaultSnapshot? Read()
     {
         if (!Exists())
@@ -35,12 +34,21 @@ internal sealed class VaultRepository(string databasePath)
         }
 
         using var db = new VaultDbContext(_databasePath, SqliteOpenMode.ReadWrite);
-        var row = db.Vaults.AsNoTracking().SingleOrDefault()
-            ?? throw new InvalidDataException("В базе данных отсутствует хранилище.");
-        return row.ToSnapshot();
+        try
+        {
+            var row = db.Vaults.AsNoTracking().SingleOrDefault();
+            if (row is not { Id: 1, Revision: >= 0 })
+            {
+                throw new InvalidDataException("В базе данных отсутствует корректная запись хранилища.");
+            }
+            return row.ToSnapshot();
+        }
+        catch (Exception error) when (error is InvalidOperationException or InvalidCastException
+            or FormatException or OverflowException)
+        {
+            throw new InvalidDataException("Структура базы данных повреждена.", error);
+        }
     }
-
-    /// <summary>Создаёт хранилище. Готовый файл публикуется без перезаписи существующей базы.</summary>
     public VaultSnapshot Create(EncryptedVault content)
     {
         var snapshot = new VaultSnapshot(0, content);
@@ -63,14 +71,16 @@ internal sealed class VaultRepository(string databasePath)
         }
     }
 
-    /// <summary>Сохраняет содержимое при совпадении ревизии со считанным состоянием.</summary>
-    public VaultSnapshot Update(long expectedRevision, EncryptedVault content)
+    public VaultSnapshot Update(VaultSnapshot previous, EncryptedVault content)
     {
-        var next = new VaultSnapshot(checked(expectedRevision + 1), content);
+        if (previous.Revision == long.MaxValue)
+        {
+            throw new InvalidDataException("Исчерпан диапазон номеров ревизий. Сохраните резервную копию.");
+        }
+        var next = new VaultSnapshot(previous.Revision + 1, content);
         using var db = new VaultDbContext(_databasePath, SqliteOpenMode.ReadWrite);
-        var row = db.Update(VaultRow.FromSnapshot(next));
-        row.Property(value => value.Revision).OriginalValue = expectedRevision;
-        row.Property(value => value.Revision).IsModified = true;
+        var row = db.Attach(VaultRow.FromSnapshot(previous));
+        row.CurrentValues.SetValues(VaultRow.FromSnapshot(next));
         db.SaveChanges();
         return next;
     }

@@ -2,10 +2,12 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="{Binding ApplicationName}"
+        Icon="{StaticResource VaultIcon}"
         Height="650"
         Width="1120"
-        MinHeight="600"
-        MinWidth="940"
+        MinHeight="464"
+        MinWidth="820"
+        FontFamily="Segoe UI" FontSize="13" UseLayoutRounding="True"
         WindowStartupLocation="CenterScreen"
         Foreground="{StaticResource TextPrimaryBrush}"
         Background="{StaticResource SurfaceBrush}">
@@ -13,56 +15,65 @@
     <Window.Resources>
         <BooleanToVisibilityConverter x:Key="VisibleWhenTrue" />
     </Window.Resources>
+    <Window.InputBindings>
+        <KeyBinding Gesture="Ctrl+L" Command="{Binding LockCommand}" />
+    </Window.InputBindings>
 
-    <Grid>
+    <Grid Background="{StaticResource SurfaceBrush}">
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="248" />
+            <ColumnDefinition Width="Auto" />
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
 
         <!-- Боковое меню -->
-        <Border Grid.Column="0" Background="{StaticResource SidebarBrush}">
-            <Grid Margin="16,24,16,16">
+        <Border Grid.Column="0" Background="{StaticResource SidebarBrush}" Width="222"
+                Visibility="{Binding IsUnlocked, Converter={StaticResource VisibleWhenTrue}}">
+            <Grid Margin="14,24,14,16">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
-                <StackPanel Grid.Row="0" Margin="6,0,6,24">
-                    <TextBlock Text="{Binding ApplicationName}"
-                               FontSize="17"
-                               FontWeight="SemiBold"
-                               Foreground="{StaticResource TextOnDarkBrush}"
-                               TextWrapping="Wrap" />
-                    <TextBlock Text="{Binding ApplicationSubtitle}"
-                               FontSize="11"
-                               Foreground="{StaticResource TextOnDarkMutedBrush}"
-                               TextWrapping="Wrap"
-                               Margin="0,4,0,0" />
-                </StackPanel>
+                <DockPanel Grid.Row="0" Margin="6,0,0,28">
+                    <Image Source="{StaticResource VaultIcon}" Width="36" Height="36" Margin="0,0,10,0" />
+                    <TextBlock Text="{Binding ApplicationName}" FontSize="14" VerticalAlignment="Center"
+                               FontWeight="SemiBold" Foreground="White" TextWrapping="Wrap" />
+                </DockPanel>
 
                 <StackPanel Grid.Row="1" Visibility="{Binding ShowMenu, Converter={StaticResource VisibleWhenTrue}}">
-                    <Button Content="Список записей"
+                    <Button Content="Список записей" Tag="&#xE8FD;"
                             Style="{StaticResource NavButton}"
                             Command="{Binding NavigateCommand}"
                             CommandParameter="VaultViewModel" />
-                    <Button Content="Генератор паролей"
+                    <Button Content="Генератор паролей" Tag="&#xE8D7;"
                             Style="{StaticResource NavButton}"
                             Command="{Binding NavigateCommand}"
                             CommandParameter="PasswordGeneratorViewModel" />
-                    <Button Content="Настройки"
+                    <Button Content="Настройки" Tag="&#xE713;"
                             Style="{StaticResource NavButton}"
                             Command="{Binding NavigateCommand}"
                             CommandParameter="SettingsViewModel" />
                 </StackPanel>
 
+                <TextBlock Grid.Row="1" Text="Сохраните запись или нажмите «Отмена», чтобы вернуться к списку."
+                           Margin="8,4" Foreground="{StaticResource TextOnDarkMutedBrush}">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock" BasedOn="{StaticResource BodyText}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding ShowMenu}" Value="True">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
                 <StackPanel Grid.Row="2" Visibility="{Binding ShowMenu, Converter={StaticResource VisibleWhenTrue}}">
-                    <Button Content="← Назад"
+                    <Button Content="Назад" Tag="&#xE72B;" Visibility="{Binding ShowBack, Converter={StaticResource VisibleWhenTrue}}"
                             Style="{StaticResource NavButton}"
                             Foreground="{StaticResource TextOnDarkMutedBrush}"
                             Command="{Binding GoBackCommand}" />
-                    <Button Content="Заблокировать"
+                    <Button Content="Заблокировать" Tag="&#xE72E;" ToolTip="Заблокировать (Ctrl+L)"
                             Style="{StaticResource NavButton}"
                             Foreground="{StaticResource TextOnDarkMutedBrush}"
                             Command="{Binding LockCommand}" />
@@ -72,7 +83,7 @@
 
         <!-- Рабочая область -->
         <ContentControl Grid.Column="1"
-                        Margin="28,24,28,20"
+                        Margin="24,20,24,16"
                         Content="{Binding CurrentViewModel}" />
     </Grid>
 </Window>

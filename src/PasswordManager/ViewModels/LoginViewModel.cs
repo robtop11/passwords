@@ -7,7 +7,6 @@ namespace PasswordManager.ViewModels;
 
 public sealed partial class LoginViewModel : ViewModelBase
 {
-    private const int MinimumPasswordLength = 12;
     private readonly VaultSession _session;
     private readonly Action _onUnlocked;
 
@@ -27,7 +26,8 @@ public sealed partial class LoginViewModel : ViewModelBase
 
     public string Heading => IsFirstRun ? "Создание хранилища" : "Вход в хранилище";
     public string SubmitLabel => IsFirstRun ? "Создать хранилище" : "Войти";
-    public string PasswordHint => $"Минимум {MinimumPasswordLength} символов.";
+    public string PasswordHint =>
+        $"Минимум {VaultSession.MinimumPasswordLength} символов. Если забудете мастер-пароль, восстановить его будет невозможно.";
 
     public void Submit(ReadOnlySpan<char> password, ReadOnlySpan<char> confirmation)
     {
@@ -47,12 +47,6 @@ public sealed partial class LoginViewModel : ViewModelBase
         if (password.IsEmpty || (create && password.IsWhiteSpace()))
         {
             ErrorMessage = "Введите мастер-пароль.";
-            return;
-        }
-
-        if (create && password.Length < MinimumPasswordLength)
-        {
-            ErrorMessage = $"Мастер-пароль должен содержать минимум {MinimumPasswordLength} символов.";
             return;
         }
 

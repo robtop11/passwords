@@ -12,6 +12,8 @@ public sealed partial class MainViewModel : ViewModelBase
     private readonly VaultSession _session;
     private readonly ClipboardService _clipboard;
     private VaultViewModel? _vault;
+    private SettingsViewModel? _settings;
+    private PasswordGeneratorViewModel? _generator;
 
     internal MainViewModel(INavigationService navigation, VaultSession session, ClipboardService clipboard)
     {
@@ -20,8 +22,14 @@ public sealed partial class MainViewModel : ViewModelBase
         _clipboard = clipboard;
         _navigation.CurrentViewModelChanged += (_, _) =>
         {
+            if (CurrentViewModel is PasswordGeneratorViewModel generator)
+            {
+                generator.RefreshDefaults();
+            }
             OnPropertyChanged(nameof(CurrentViewModel));
             OnPropertyChanged(nameof(ShowMenu));
+            OnPropertyChanged(nameof(IsUnlocked));
+            OnPropertyChanged(nameof(ShowBack));
             NavigateCommand.NotifyCanExecuteChanged();
             GoBackCommand.NotifyCanExecuteChanged();
             LockCommand.NotifyCanExecuteChanged();
@@ -31,8 +39,9 @@ public sealed partial class MainViewModel : ViewModelBase
 
     public ViewModelBase? CurrentViewModel => _navigation.CurrentViewModel;
     public string ApplicationName => "Менеджер паролей";
-    public string ApplicationSubtitle => "Локальное зашифрованное хранилище";
-    public bool ShowMenu => _session.IsOpen && CurrentViewModel is not EntryEditorViewModel;
+    public bool IsUnlocked => _session.IsOpen;
+    public bool ShowMenu => IsUnlocked && CurrentViewModel is not EntryEditorViewModel;
+    public bool ShowBack => ShowMenu && _navigation.CanGoBack;
 
     private void ShowLogin() => _navigation.Show(new LoginViewModel(_session, OnUnlocked), resetHistory: true);
 
@@ -40,6 +49,15 @@ public sealed partial class MainViewModel : ViewModelBase
     {
         _vault = new VaultViewModel(_session, _clipboard, EditEntry);
         _navigation.Show(_vault, resetHistory: true);
+    }
+
+    private void OnRestored()
+    {
+        _clipboard.Clear();
+        _settings = null;
+        _generator = null;
+        OnUnlocked();
+        _vault!.Status = "Записи и настройки восстановлены из резервной копии.";
     }
 
     private void EditEntry(VaultEntry? entry)
@@ -75,26 +93,31 @@ public sealed partial class MainViewModel : ViewModelBase
                 _navigation.Show(_vault!, resetHistory: true);
                 break;
             case nameof(PasswordGeneratorViewModel):
-                _navigation.NavigateTo<PasswordGeneratorViewModel>();
+                _generator ??= new PasswordGeneratorViewModel(_session, _clipboard);
+                _navigation.Show(_generator);
                 break;
             case nameof(SettingsViewModel):
-                _navigation.NavigateTo<SettingsViewModel>();
+            case "Backups":
+                _settings ??= new SettingsViewModel(_session, OnRestored);
+                if (destination == "Backups")
+                {
+                    _settings.OpenBackups();
+                }
+                _navigation.Show(_settings);
                 break;
         }
     }
 
-    private bool CanNavigate(string? destination) => ShowMenu;
+    private bool CanNavigate(string? destination) => ShowMenu && destination != CurrentViewModel?.GetType().Name;
 
-    [RelayCommand(CanExecute = nameof(CanGoBack))]
+    [RelayCommand(CanExecute = nameof(ShowBack))]
     private void GoBack()
     {
-        if (CanGoBack())
+        if (ShowBack)
         {
             _navigation.GoBack();
         }
     }
-
-    private bool CanGoBack() => ShowMenu && _navigation.CanGoBack;
 
     [RelayCommand(CanExecute = nameof(CanLock))]
     private void Lock()
@@ -104,6 +127,8 @@ public sealed partial class MainViewModel : ViewModelBase
             _clipboard.Clear();
             _session.Lock();
             _vault = null;
+            _settings = null;
+            _generator = null;
             ShowLogin();
         }
     }

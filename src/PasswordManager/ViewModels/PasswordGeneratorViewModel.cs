@@ -2,6 +2,7 @@ using System.Runtime.InteropServices;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using PasswordManager.Infrastructure;
+using PasswordManager.Models;
 using PasswordManager.Services;
 
 namespace PasswordManager.ViewModels;
@@ -10,6 +11,7 @@ public sealed partial class PasswordGeneratorViewModel : ViewModelBase
 {
     private readonly VaultSession _session;
     private readonly ClipboardService _clipboard;
+    private PasswordOptions _defaults;
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(CopyCommand))]
@@ -24,10 +26,19 @@ public sealed partial class PasswordGeneratorViewModel : ViewModelBase
         _session = session;
         _clipboard = clipboard;
         Title = "Генератор паролей";
-        Options = new PasswordOptionsViewModel(session.Preferences.Generator);
+        _defaults = session.Preferences.Generator;
+        Options = new PasswordOptionsViewModel(_defaults);
     }
 
     public PasswordOptionsViewModel Options { get; }
+
+    internal void RefreshDefaults()
+    {
+        if (_defaults != _session.Preferences.Generator)
+        {
+            ResetOptions();
+        }
+    }
 
     [RelayCommand]
     private void Generate()
@@ -51,7 +62,8 @@ public sealed partial class PasswordGeneratorViewModel : ViewModelBase
     [RelayCommand]
     private void ResetOptions()
     {
-        Options.Load(_session.Preferences.Generator);
+        _defaults = _session.Preferences.Generator;
+        Options.Load(_defaults);
         Result = string.Empty;
         Strength = string.Empty;
         Status = string.Empty;

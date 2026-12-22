@@ -9,9 +9,11 @@ namespace PasswordManager.Services;
 
 internal sealed class VaultSession(VaultRepository repository) : IDisposable
 {
+    public const int MinimumPasswordLength = 12;
+
     private VaultCipher? _cipher;
     private VaultContent _content = VaultContent.Empty;
-    private long _revision;
+    private VaultSnapshot? _snapshot;
 
     public bool IsOpen => _cipher is not null;
     public IReadOnlyList<VaultEntry> Entries => _content.Entries;
@@ -22,11 +24,11 @@ internal sealed class VaultSession(VaultRepository repository) : IDisposable
     public void Create(ReadOnlySpan<char> password)
     {
         EnsureClosed();
+        ValidateNewPassword(password);
         var cipher = VaultCipher.Create(password);
         try
         {
-            var snapshot = repository.Create(EncryptContent(cipher, VaultContent.Empty));
-            _revision = snapshot.Revision;
+            _snapshot = repository.Create(EncryptContent(cipher, VaultContent.Empty));
             _cipher = cipher;
         }
         catch
@@ -40,31 +42,70 @@ internal sealed class VaultSession(VaultRepository repository) : IDisposable
     {
         EnsureClosed();
         var snapshot = repository.Read() ?? throw new FileNotFoundException("Хранилище не найдено.");
-        var (cipher, plaintext) = VaultCipher.Unlock(password, snapshot.Content);
+        var (cipher, content) = DecryptContent(password, snapshot.Content);
+        _content = content;
+        _snapshot = snapshot;
+        _cipher = cipher;
+    }
+
+    public void ChangePassword(ReadOnlySpan<char> currentPassword, ReadOnlySpan<char> newPassword)
+    {
+        var snapshot = RequireSnapshot();
+        ValidateNewPassword(newPassword);
+        if (currentPassword.IsEmpty)
+        {
+            throw new ArgumentException("Введите текущий мастер-пароль.");
+        }
+
+        var (verification, plaintext) = VaultCipher.Unlock(currentPassword, snapshot.Content);
+        CryptographicOperations.ZeroMemory(plaintext);
+        verification.Dispose();
+        if (currentPassword.SequenceEqual(newPassword))
+        {
+            throw new ArgumentException("Новый мастер-пароль должен отличаться от текущего.");
+        }
+
+        var replacement = VaultCipher.Create(newPassword);
         try
         {
-            var content = DeserializeContent(plaintext);
-            if (content?.Entries is not { } entries ||
-                entries.Any(entry => !IsValid(entry)) ||
-                entries.Select(entry => entry.Id).Distinct().Count() != entries.Length ||
-                content.Preferences?.IsValid() != true)
-            {
-                throw new InvalidDataException("Содержимое хранилища повреждено.");
-            }
-
-            _content = content;
-            _revision = snapshot.Revision;
-            _cipher = cipher;
+            // Сначала фиксируем новую соль и шифртекст одной операцией SQLite.
+            _snapshot = repository.Update(snapshot, EncryptContent(replacement, _content));
         }
         catch
         {
-            cipher.Dispose();
+            replacement.Dispose();
             throw;
         }
-        finally
+
+        var previous = _cipher!;
+        _cipher = replacement;
+        previous.Dispose();
+    }
+
+    public void ExportBackup(string path) => VaultBackup.Write(path, RequireSnapshot().Content);
+
+    public bool ImportBackup(string path, ReadOnlySpan<char> password, Func<int, bool> confirmReplacement)
+    {
+        var snapshot = RequireSnapshot();
+        if (password.IsEmpty)
         {
-            CryptographicOperations.ZeroMemory(plaintext);
+            throw new ArgumentException("Введите мастер-пароль резервной копии.");
         }
+
+        var (backupCipher, content) = DecryptContent(password, VaultBackup.Read(path));
+        backupCipher.Dispose();
+        if (!confirmReplacement(content.Entries.Length))
+        {
+            return false;
+        }
+
+        // Пока открыто подтверждение, исходный сеанс мог измениться.
+        if (!ReferenceEquals(snapshot, _snapshot))
+        {
+            throw new InvalidDataException("Хранилище изменилось. Повторите импорт.");
+        }
+        Save(content);
+        return true;
     }
 
     public void Add(VaultEntry entry)
@@ -107,17 +148,27 @@ internal sealed class VaultSession(VaultRepository repository) : IDisposable
         _cipher?.Dispose();
         _cipher = null;
         _content = VaultContent.Empty;
-        _revision = 0;
+        _snapshot = null;
     }
 
     public void Dispose() => Lock();
 
     private void Save(VaultContent content)
     {
-        var cipher = _cipher ?? throw new InvalidOperationException("Сначала откройте хранилище.");
-        var snapshot = repository.Update(_revision, EncryptContent(cipher, content));
-        _revision = snapshot.Revision;
+        var snapshot = RequireSnapshot();
+        _snapshot = repository.Update(snapshot, EncryptContent(_cipher!, content));
         _content = content;
+    }
+
+    private VaultSnapshot RequireSnapshot() =>
+        _snapshot ?? throw new InvalidOperationException("Сначала откройте хранилище.");
+
+    private static void ValidateNewPassword(ReadOnlySpan<char> password)
+    {
+        if (password.Length < MinimumPasswordLength || password.IsWhiteSpace())
+        {
+            throw new ArgumentException($"Мастер-пароль должен содержать минимум {MinimumPasswordLength} символов.");
+        }
     }
 
     private void EnsureClosed()
@@ -146,6 +197,34 @@ internal sealed class VaultSession(VaultRepository repository) : IDisposable
         entry is not null && entry.Id != Guid.Empty && !string.IsNullOrWhiteSpace(entry.Service) &&
         !string.IsNullOrWhiteSpace(entry.Login) && !string.IsNullOrEmpty(entry.Password) &&
         entry.Url is not null && entry.Notes is not null;
+
+    private static (VaultCipher Cipher, VaultContent Content) DecryptContent(
+        ReadOnlySpan<char> password, EncryptedVault encrypted)
+    {
+        var (cipher, plaintext) = VaultCipher.Unlock(password, encrypted);
+        try
+        {
+            var content = DeserializeContent(plaintext);
+            if (content?.Entries is not { } entries ||
+                entries.Any(entry => !IsValid(entry)) ||
+                entries.Select(entry => entry.Id).Distinct().Count() != entries.Length ||
+                content.Preferences?.IsValid() != true)
+            {
+                throw new InvalidDataException("Содержимое хранилища повреждено.");
+            }
+
+            return (cipher, content);
+        }
+        catch
+        {
+            cipher.Dispose();
+            throw;
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(plaintext);
+        }
+    }
 
     private static VaultContent? DeserializeContent(ReadOnlySpan<byte> plaintext)
     {
