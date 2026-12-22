@@ -9,6 +9,8 @@ Windows хранит учётные данные одного пользоват
 ![Список записей с вымышленными данными](docs/vault.png)
 
 ## Быстрый запуск
+Скачать exe файл
+https://github.com/robtop11/passwords/releases/tag/localpasswordmanagerkursovaya
 
 1. В комплекте для сдачи распакуйте архив и откройте
    `publish\win-x64\PasswordManager.exe`. Для сборки из исходников перейдите
