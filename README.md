@@ -148,6 +148,20 @@ dotnet run --project src/PasswordManager/PasswordManager.csproj
 `PasswordManager` запускаемым проектом и нажмите F5. Для версий Visual Studio
 с поддержкой нового формата также есть `passwords.slnx`.
 
+### Модульные тесты
+
+В [PasswordManager.Tests](tests/PasswordManager.Tests) шесть тестов проверяют
+длину и состав паролей, а ещё четыре — шифрование, расшифровку и отказ в доступе
+при неверном мастер-пароле или повреждении данных. Тесты работают с вымышленными
+данными в памяти и не открывают `vault.db`.
+
+Для запуска в Visual Studio выберите «Тест» → «Обозреватель тестов» → «Запустить все».
+Для запуска в PowerShell выполните команду из корня репозитория.
+
+```powershell
+dotnet test PasswordManager.sln -c Release
+```
+
 ### Автономный EXE
 
 ```powershell
