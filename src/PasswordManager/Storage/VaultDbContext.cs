@@ -25,6 +25,7 @@ internal sealed class VaultDbContext(string databasePath, SqliteOpenMode mode) :
         var vault = modelBuilder.Entity<VaultRow>();
         vault.ToTable("Vault", table => table.HasCheckConstraint("CK_Vault_Singleton", "Id = 1"));
         vault.Property(row => row.Id).ValueGeneratedNever();
+        // EF Core сверяет эти поля при сохранении, чтобы одно окно не затёрло правки другого.
         vault.Property(row => row.Revision).IsConcurrencyToken();
         vault.Property(row => row.FormatVersion).IsConcurrencyToken();
         vault.Property(row => row.Salt).IsConcurrencyToken();

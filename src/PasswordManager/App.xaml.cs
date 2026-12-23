@@ -19,6 +19,7 @@ public partial class App : Application
 
         var profile = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
         var repository = new VaultRepository(Path.Combine(profile, "PasswordManager", "vault.db"));
+        // При запуске создаём один сеанс и передаём его через MainViewModel всем экранам.
         var session = _session = new VaultSession(repository);
         var clipboard = _clipboard = new ClipboardService();
         var navigation = new NavigationService();

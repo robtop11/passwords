@@ -4,7 +4,7 @@ using System.Text.Json.Serialization;
 
 namespace PasswordManager.Storage;
 
-/// <summary>В JSON попадают только поля зашифрованного снимка.</summary>
+// В JSON попадают только поля зашифрованного снимка.
 internal static class VaultBackup
 {
     private const int MaximumFileSize = 64 * 1024 * 1024;

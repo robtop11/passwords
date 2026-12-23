@@ -79,6 +79,7 @@ internal sealed class VaultRepository(string databasePath)
         }
         var next = new VaultSnapshot(previous.Revision + 1, content);
         using var db = new VaultDbContext(_databasePath, SqliteOpenMode.ReadWrite);
+        // Attach задаёт исходные значения для проверки конфликта. SetValues задаёт новые значения.
         var row = db.Attach(VaultRow.FromSnapshot(previous));
         row.CurrentValues.SetValues(VaultRow.FromSnapshot(next));
         db.SaveChanges();

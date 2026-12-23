@@ -32,6 +32,7 @@ internal static class PasswordGenerator
             {
                 for (var index = 0; index < buffer.Length; index++)
                 {
+                    // index — место в пароле. GetInt32 выбирает индекс символа в алфавите, исключая верхнюю границу.
                     buffer[index] = state.alphabet[RandomNumberGenerator.GetInt32(state.alphabet.Length)];
                 }
             }

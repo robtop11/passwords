@@ -89,6 +89,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
         BackupName = Path.GetFileName(path);
     }
 
+    // Делегат confirmReplacement принимает число записей из копии и возвращает решение пользователя.
     internal void ImportBackup(ReadOnlySpan<char> password, Func<int, bool> confirmReplacement)
     {
         ClearMessages();

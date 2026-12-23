@@ -9,6 +9,7 @@ public class PasswordGeneratorTests
     [Fact(DisplayName = "Генератор создаёт пароль длиной 16 символов")]
     public void Generate_ReturnsRequestedLength()
     {
+        // Выражение with создаёт копию настроек с другой длиной. Значение Default остаётся прежним.
         var options = PasswordOptions.Default with { Length = 16 };
 
         var result = PasswordGenerator.Generate(options);

@@ -1,5 +1,9 @@
-
 namespace PasswordManager.Models;
 
-/// <summary>Учётные данные после расшифровки в памяти приложения.</summary>
-public sealed record VaultEntry(Guid Id, string Service, string Login, string Password, string Url, string Notes);
+// В открытом сеансе пароль остаётся зашифрованным.
+public sealed record VaultEntry(Guid Id, string Service, string Login, EncryptedValue Password, string Url, string Notes);
+
+public sealed record EncryptedValue(byte[] Nonce, byte[] Tag, byte[] Ciphertext)
+{
+    internal bool IsValid() => Nonce is { Length: 12 } && Tag is { Length: 16 } && Ciphertext is { Length: > 0 };
+}

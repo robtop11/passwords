@@ -19,6 +19,9 @@
                                 Style="{StaticResource SecondaryButton}" Click="Generate_Click" />
                         <Grid>
                             <PasswordBox x:Name="EntryPassword" />
+                            <TextBlock x:Name="StoredPasswordMask" Text="••••••••" Margin="12,0"
+                                       VerticalAlignment="Center" IsHitTestVisible="False"
+                                       Visibility="Collapsed" />
                             <TextBox x:Name="VisiblePassword" Visibility="Collapsed"
                                      Style="{StaticResource InputTextBox}" IsUndoEnabled="False">
                                 <TextBox.CommandBindings>

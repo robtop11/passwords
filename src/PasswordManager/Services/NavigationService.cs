@@ -2,7 +2,7 @@ using PasswordManager.Infrastructure;
 
 namespace PasswordManager.Services;
 
-/// Хранит историю переходов между моделями представления текущего сеанса.
+// Хранит историю переходов между моделями представления текущего сеанса.
 public sealed class NavigationService : INavigationService
 {
     private readonly Stack<ViewModelBase> _history = new();

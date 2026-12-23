@@ -40,12 +40,14 @@ public sealed partial class PasswordGeneratorViewModel : ViewModelBase
         }
     }
 
+    // RelayCommand создаёт команду GenerateCommand, которая вызывает метод Generate().
     [RelayCommand]
     private void Generate()
     {
         Status = string.Empty;
         try
         {
+            // Read проверяет настройки. Генератор возвращает кортеж из пароля и оценки в битах.
             var (password, bits) = PasswordGenerator.Generate(Options.Read());
             Result = password;
             Strength = $"Оценка стойкости · {bits} бит энтропии";

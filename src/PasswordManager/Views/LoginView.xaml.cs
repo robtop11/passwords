@@ -20,6 +20,7 @@ public partial class LoginView : UserControl
             return;
         }
 
+        // В конце метода using вызывает Dispose у обоих объектов PasswordInput и очищает временные данные.
         using var password = new PasswordInput(MasterPassword);
         using var confirmation = new PasswordInput(Confirmation);
         viewModel.Submit(password.Value, confirmation.Value);

@@ -20,6 +20,7 @@ public sealed partial class MainViewModel : ViewModelBase
         _navigation = navigation;
         _session = session;
         _clipboard = clipboard;
+        // Подписываемся на смену экрана, чтобы обновить свойства меню и доступность команд.
         _navigation.CurrentViewModelChanged += (_, _) =>
         {
             if (CurrentViewModel is PasswordGeneratorViewModel generator)
@@ -47,7 +48,7 @@ public sealed partial class MainViewModel : ViewModelBase
 
     private void OnUnlocked()
     {
-        _vault = new VaultViewModel(_session, _clipboard, EditEntry);
+        _vault = new VaultViewModel(_session, _clipboard.Copy, EditEntry);
         _navigation.Show(_vault, resetHistory: true);
     }
 
@@ -93,6 +94,7 @@ public sealed partial class MainViewModel : ViewModelBase
                 _navigation.Show(_vault!, resetHistory: true);
                 break;
             case nameof(PasswordGeneratorViewModel):
+                // Оператор ??= создаёт модель лишь при первом переходе. При возврате результат генерации сохраняется.
                 _generator ??= new PasswordGeneratorViewModel(_session, _clipboard);
                 _navigation.Show(_generator);
                 break;

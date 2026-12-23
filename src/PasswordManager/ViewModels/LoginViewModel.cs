@@ -32,6 +32,7 @@ public sealed partial class LoginViewModel : ViewModelBase
     public void Submit(ReadOnlySpan<char> password, ReadOnlySpan<char> confirmation)
     {
         ErrorMessage = string.Empty;
+        // За время ввода другое окно могло создать хранилище. Сверяем режим входа ещё раз.
         var create = IsFirstRun;
         if (!RefreshMode())
         {
@@ -73,6 +74,7 @@ public sealed partial class LoginViewModel : ViewModelBase
             return;
         }
 
+        // Здесь вызывается переданный в конструктор метод MainViewModel.OnUnlocked, который открывает список.
         _onUnlocked();
     }
 

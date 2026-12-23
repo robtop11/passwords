@@ -14,7 +14,7 @@ public sealed partial class VaultViewModel : ViewModelBase
     private const string ServiceField = "Название";
     private const string LoginField = "Логин";
     private readonly VaultSession _session;
-    private readonly ClipboardService _clipboard;
+    private readonly Action<string, int> _copyToClipboard;
     private readonly Action<VaultEntry?> _editEntry;
 
     [ObservableProperty] private string _searchText = string.Empty;
@@ -26,6 +26,7 @@ public sealed partial class VaultViewModel : ViewModelBase
     [ObservableProperty] private string _errorMessage = string.Empty;
     [ObservableProperty] private string _status = string.Empty;
 
+    // При смене SelectedEntry команды заново проверяют, доступны ли редактирование и копирование.
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(EditCommand))]
     [NotifyCanExecuteChangedFor(nameof(CopyLoginCommand))]
@@ -33,10 +34,10 @@ public sealed partial class VaultViewModel : ViewModelBase
     [NotifyPropertyChangedFor(nameof(HasSelection))]
     private VaultEntry? _selectedEntry;
 
-    internal VaultViewModel(VaultSession session, ClipboardService clipboard, Action<VaultEntry?> editEntry)
+    internal VaultViewModel(VaultSession session, Action<string, int> copyToClipboard, Action<VaultEntry?> editEntry)
     {
         _session = session;
-        _clipboard = clipboard;
+        _copyToClipboard = copyToClipboard;
         _editEntry = editEntry;
         Title = "Список записей";
         Reload();
@@ -53,6 +54,7 @@ public sealed partial class VaultViewModel : ViewModelBase
     {
         var currentId = SelectedEntry?.Id;
         var query = SearchText.Trim();
+        // Фильтруем полный список сеанса, чтобы при сокращении запроса снова находить записи.
         Entries = _session.Entries.Where(entry => SearchField switch
         {
             ServiceField => Matches(entry.Service, query),
@@ -110,7 +112,7 @@ public sealed partial class VaultViewModel : ViewModelBase
     {
         if (SelectedEntry is { } entry)
         {
-            Copy(entry.Login, "Логин скопирован.");
+            Copy(() => entry.Login, "Логин скопирован.");
         }
     }
 
@@ -119,22 +121,26 @@ public sealed partial class VaultViewModel : ViewModelBase
     {
         if (SelectedEntry is { } entry)
         {
-            Copy(entry.Password, "Пароль скопирован.");
+            Copy(() => _session.RevealPassword(entry.Id, entry.Password), "Пароль скопирован.");
         }
     }
 
-    private void Copy(string text, string confirmation)
+    private void Copy(Func<string> getText, string confirmation)
     {
         Status = string.Empty;
         try
         {
-            _clipboard.Copy(text, _session.Preferences.ClipboardSeconds);
+            _copyToClipboard(getText(), _session.Preferences.ClipboardSeconds);
             ErrorMessage = string.Empty;
             Status = confirmation;
         }
         catch (ExternalException)
         {
             ErrorMessage = "Буфер обмена занят. Повторите копирование.";
+        }
+        catch (Exception error) when (VaultErrors.Message(error) is { } message)
+        {
+            ErrorMessage = message;
         }
     }
 

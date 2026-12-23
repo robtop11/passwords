@@ -37,6 +37,7 @@ internal sealed class ClipboardService : IDisposable
         try
         {
             var sequence = GetClipboardSequenceNumber();
+            // Если пользователь уже скопировал другой текст, оставляем его в буфере.
             if (!Clipboard.IsCurrent(_copiedData))
             {
                 _copiedData = null;

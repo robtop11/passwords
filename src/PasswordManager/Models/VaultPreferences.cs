@@ -20,7 +20,4 @@ internal sealed record VaultPreferences(int ClipboardSeconds, PasswordOptions Ge
         Generator?.IsValid() == true;
 }
 
-internal sealed record VaultContent(VaultEntry[] Entries, VaultPreferences Preferences)
-{
-    public static VaultContent Empty { get; } = new([], VaultPreferences.Default);
-}
+internal sealed record VaultContent(VaultEntry[] Entries, VaultPreferences Preferences, EncryptedValue PasswordKey);
